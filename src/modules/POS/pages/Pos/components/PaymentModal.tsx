@@ -36,7 +36,11 @@ const Body = ({ order, onClose, onPaid }: { order: ChargeOrder; onClose: () => v
                 </View>
             </View>
 
-            <ScrollView contentContainerClassName="p-5 gap-5" keyboardShouldPersistTaps="handled">
+            <ScrollView
+                contentContainerClassName="p-5 gap-5"
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+            >
                 <View className="items-center bg-card rounded-2xl border border-border py-5">
                     <Text className="text-muted-foreground text-xs">Total a cobrar · {order.ticket_number}</Text>
                     <Text className="text-foreground text-3xl font-bold mt-1">{formatCurrency(p.total)}</Text>

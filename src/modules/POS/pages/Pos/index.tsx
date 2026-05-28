@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FlatList, Pressable, Text, View } from 'react-native'
+import { FlatList, Keyboard, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import { useRouter } from 'expo-router'
@@ -16,7 +16,6 @@ import { usePosItems } from './hooks/usePosData'
 import { ProductCard } from './components/ProductCard'
 import { ConfiguratorInitial, ProductConfigurator } from './components/ProductConfigurator'
 import { CartSheet } from './components/CartSheet'
-import { CustomerSelectorModal } from './components/CustomerSelectorModal'
 import { PostActionDialog } from './components/PostActionDialog'
 import { PaymentModal } from './components/PaymentModal'
 import { ChargeOrder } from './hooks/usePayment'
@@ -62,15 +61,11 @@ const Pos = () => {
 
     const cartCount = usePosCart((s) => s.cart.length)
     const total = usePosCart((s) => s.total)
-    const customerId = usePosCart((s) => s.customer?.id ?? null)
     const addToCart = usePosCart((s) => s.addToCart)
     const updateCartItem = usePosCart((s) => s.updateCartItem)
-    const setCustomer = usePosCart((s) => s.setCustomer)
-    const clearCustomer = usePosCart((s) => s.clearCustomer)
 
     const [config, setConfig] = useState<ConfigState | null>(null)
     const [cartOpen, setCartOpen] = useState(false)
-    const [customerOpen, setCustomerOpen] = useState(false)
     const [postOrder, setPostOrder] = useState<ChargeOrder | null>(null)
     const [payOrder, setPayOrder] = useState<ChargeOrder | null>(null)
     const [registerError, setRegisterError] = useState('')
@@ -188,12 +183,16 @@ const Pos = () => {
                     renderItem={({ item }) => (
                         <ProductCard
                             product={item}
-                            onPress={() => setConfig({ product: item, initial: null, editId: null })}
+                            onPress={() => {
+                                Keyboard.dismiss()
+                                setConfig({ product: item, initial: null, editId: null })
+                            }}
                         />
                     )}
                     contentContainerClassName="px-5 pt-2 pb-28 gap-3"
                     showsVerticalScrollIndicator={false}
                     keyboardShouldPersistTaps="handled"
+                    keyboardDismissMode="on-drag"
                 />
             ) : null}
 
@@ -231,16 +230,9 @@ const Pos = () => {
                 visible={cartOpen}
                 onClose={() => setCartOpen(false)}
                 onEditItem={onEditItem}
-                onOpenCustomer={() => setCustomerOpen(true)}
                 onRegister={handleRegister}
                 registering={register.isPending}
                 registerError={registerError}
-            />
-            <CustomerSelectorModal
-                visible={customerOpen}
-                selectedId={customerId}
-                onClose={() => setCustomerOpen(false)}
-                onSelect={(c) => (c ? setCustomer(c) : clearCustomer())}
             />
             <PostActionDialog
                 visible={!!postOrder}

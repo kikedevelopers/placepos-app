@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Modal, Pressable, Text, TextInput, View } from 'react-native'
+import { Keyboard, Modal, Pressable, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Minus, Plus } from 'lucide-react-native'
 import { PosProduct } from '@/api/requests/pos'
@@ -70,7 +70,11 @@ const Body = ({
     }
 
     return (
-        <View className="bg-card rounded-t-3xl px-5 pt-3" style={{ paddingBottom: insets.bottom + 16 }}>
+        <Pressable
+            onPress={() => Keyboard.dismiss()}
+            className="bg-card rounded-t-3xl px-5 pt-3"
+            style={{ paddingBottom: insets.bottom + 16 }}
+        >
             <View className="self-center w-10 h-1 rounded-full bg-border mb-4" />
             <Text className="text-foreground text-base font-bold" numberOfLines={1}>
                 {product.name}
@@ -180,7 +184,7 @@ const Body = ({
                     <PrimaryButton label="Agregar" onPress={confirm} disabled={!canAdd} />
                 </View>
             </View>
-        </View>
+        </Pressable>
     )
 }
 
