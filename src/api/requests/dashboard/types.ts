@@ -1,6 +1,37 @@
 // Paridad byte-por-byte con placepos (api/requests/dashboard/types.ts y
 // break-even-progress/types.ts). El backend pos_api refleja ese mismo contrato.
 
+export type CashRegisterAccount = {
+    id: number
+    userName: string
+    balance: number
+}
+
+export type BankAccount = {
+    id: number
+    name: string
+    accountNumber: string
+    balance: number
+}
+
+export type WalletAccount = {
+    id: number
+    name: string
+    balance: number
+}
+
+export type CashAccountsBreakdown = {
+    cashRegisters: CashRegisterAccount[]
+    banks: BankAccount[]
+    wallets: WalletAccount[]
+    totals: {
+        cashRegisters: number
+        banks: number
+        wallets: number
+        grand: number
+    }
+}
+
 export type TodaySummary = {
     date: string
     cashSales: number
@@ -26,6 +57,45 @@ export type TodaySummary = {
         paymentsTotal: number
         supplierDebt: number
     }
+    cashAccounts: CashAccountsBreakdown
+}
+
+export type CashierSummary = {
+    userId: number
+    userName: string
+    cashSales: number
+    transferSales: number
+    creditPaymentsCash: number
+    creditPaymentsTransfer: number
+    creditPaymentsTotal: number
+    totalCollected: number
+    profit: number
+    margin: number
+    surplus: number
+    salesCount: number
+    newCredits: {
+        count: number
+        total: number
+    }
+}
+
+export type TodayByCashier = {
+    date: string
+    cashiers: CashierSummary[]
+    totals: {
+        cashSales: number
+        transferSales: number
+        creditPaymentsCash: number
+        creditPaymentsTransfer: number
+        creditPaymentsTotal: number
+        totalCollected: number
+        profit: number
+        margin: number
+        surplus: number
+        salesCount: number
+        newCreditsCount: number
+        newCreditsTotal: number
+    }
 }
 
 export type BreakEvenProgress = {
@@ -48,4 +118,5 @@ export type ApiPayload<T> = {
 }
 
 export type GetTodaySummaryResponse = ApiPayload<TodaySummary>
+export type GetTodayByCashierResponse = ApiPayload<TodayByCashier>
 export type GetBreakEvenProgressResponse = ApiPayload<BreakEvenProgress>

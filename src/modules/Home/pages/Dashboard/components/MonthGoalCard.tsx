@@ -1,6 +1,7 @@
 import { ActivityIndicator, Text, View } from 'react-native'
 import { AlertTriangle, CheckCircle2, Target } from 'lucide-react-native'
 import { formatCurrency } from '@/utils/numbers'
+import { getErrorMessage } from '@/utils/errors'
 import { useBreakEvenProgress } from '../hooks/useBreakEvenProgress'
 import { DailyQuota } from './DailyQuota'
 import { TONE_FILL, TONE_TEXT } from './goalTones'
@@ -27,8 +28,7 @@ export const MonthGoalCard = () => {
     }
 
     if (isError) {
-        const message =
-            (error as { error?: string } | null)?.error ?? 'No se pudo cargar la meta del mes.'
+        const message = getErrorMessage(error) ?? 'No se pudo cargar la meta del mes.'
         return (
             <View className={`${CARD} flex-row items-center gap-3`} style={SHADOW}>
                 <AlertTriangle size={18} color="hsl(32, 95%, 44%)" strokeWidth={2} />

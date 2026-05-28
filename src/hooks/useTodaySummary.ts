@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { getTodaySummary } from '@/api/requests/dashboard'
-import { QUERY_KEYS } from '@/modules/Home/constants/queryKeys'
+
+export const TODAY_QUERY_KEY = ['dashboard', 'today'] as const
 
 export const useTodaySummary = () =>
     useQuery({
-        queryKey: QUERY_KEYS.today,
+        queryKey: TODAY_QUERY_KEY,
         queryFn: getTodaySummary,
-        // Polla cada 60s, pero se detiene si la última carga falló (403 sin rol,
-        // 402 suscripción, etc.) para no repetir un error que no se resolverá solo.
+        // Se detiene el polling si la última carga falló (no reintentar 4xx en bucle).
         refetchInterval: (query) => (query.state.status === 'error' ? false : 60_000)
     })

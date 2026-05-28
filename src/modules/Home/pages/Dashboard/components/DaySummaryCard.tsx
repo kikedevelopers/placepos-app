@@ -1,7 +1,8 @@
 import { ActivityIndicator, Text, View } from 'react-native'
 import { AlertTriangle, BarChart3 } from 'lucide-react-native'
 import { formatCurrency } from '@/utils/numbers'
-import { useTodaySummary } from '../hooks/useTodaySummary'
+import { getErrorMessage } from '@/utils/errors'
+import { useTodaySummary } from '@/hooks/useTodaySummary'
 import { SummaryRow } from './SummaryRow'
 
 const CARD = 'rounded-2xl border border-border bg-card p-5'
@@ -26,9 +27,7 @@ export const DaySummaryCard = () => {
     }
 
     if (isError || !today) {
-        const message =
-            (error as { error?: string } | null)?.error ??
-            'No se pudo cargar el resumen de ventas del día.'
+        const message = getErrorMessage(error) ?? 'No se pudo cargar el resumen de ventas del día.'
         return (
             <View className={`${CARD} flex-row items-center gap-3`} style={SHADOW}>
                 <AlertTriangle size={18} color="hsl(32, 95%, 44%)" strokeWidth={2} />

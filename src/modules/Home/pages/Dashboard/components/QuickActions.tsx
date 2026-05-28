@@ -4,10 +4,10 @@ import { BarChart3, Boxes, ShoppingCart, Users } from 'lucide-react-native'
 import { ActionTile } from './ActionTile'
 
 const ACTIONS: { label: string; icon: typeof Users; route: Href }[] = [
-    { label: 'Ventas', icon: ShoppingCart, route: '/ventas' },
-    { label: 'Inventario', icon: Boxes, route: '/inventario' },
+    { label: 'Reportes', icon: BarChart3, route: '/reportes' },
     { label: 'Clientes', icon: Users, route: '/clientes' },
-    { label: 'Reportes', icon: BarChart3, route: '/reportes' }
+    { label: 'Inventario', icon: Boxes, route: '/inventario' },
+    { label: 'Ventas', icon: ShoppingCart, route: '/ventas' }
 ]
 
 export const QuickActions = () => {

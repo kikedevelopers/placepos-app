@@ -1,11 +1,12 @@
+import { useState } from 'react'
 import { Platform, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import * as Haptics from 'expo-haptics'
-import { Building2, LogOut } from 'lucide-react-native'
+import { Building2, Settings } from 'lucide-react-native'
 import { PressableScale } from '@/components'
+import { SettingsSheet } from '@/components/SettingsSheet'
 import { useProfile } from '@/hooks/useProfile'
-import { useLogout } from '@/hooks/useLogout'
 import { useAuthStore } from '@/store/useAuthStore'
 
 const ROLE_LABELS: Record<string, string> = {
@@ -30,7 +31,7 @@ const initialsOf = (name: string): string => {
 
 export const AppHeader = () => {
     const insets = useSafeAreaInsets()
-    const logout = useLogout()
+    const [menuOpen, setMenuOpen] = useState(false)
     const { data } = useProfile()
     const storeUser = useAuthStore((s) => s.user)
 
@@ -43,9 +44,9 @@ export const AppHeader = () => {
     const company = data?.payload?.company_profile?.primary?.name ?? ''
     const type = profile?.type ?? storeUser?.type ?? ''
 
-    const handleLogout = () => {
+    const openMenu = () => {
         if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-        logout()
+        setMenuOpen(true)
     }
 
     return (
@@ -117,13 +118,15 @@ export const AppHeader = () => {
                 </View>
 
                 <PressableScale
-                    onPress={handleLogout}
+                    onPress={openMenu}
                     hitSlop={8}
                     className="w-10 h-10 items-center justify-center rounded-xl bg-secondary border border-border"
                 >
-                    <LogOut size={18} color="hsl(215, 16%, 47%)" strokeWidth={2} />
+                    <Settings size={18} color="hsl(215, 16%, 47%)" strokeWidth={2} />
                 </PressableScale>
             </View>
+
+            <SettingsSheet visible={menuOpen} onClose={() => setMenuOpen(false)} />
         </View>
     )
 }
