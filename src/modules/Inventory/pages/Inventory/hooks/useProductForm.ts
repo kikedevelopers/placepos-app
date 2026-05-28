@@ -1,28 +1,16 @@
 import { useState } from 'react'
 import { Platform } from 'react-native'
-import { useForm } from 'react-hook-form'
+import { useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as Haptics from 'expo-haptics'
-import { Product, ProductPayload, ProductPrice, ProductPricePayload } from '@/api/requests/products'
+import { Product, ProductPayload, ProductPricePayload } from '@/api/requests/products'
 import { getErrorMessage } from '@/utils/errors'
 import { parseDecimal } from '@/utils/numbers'
 import { ProductFormData, productSchema } from '../schemas/product.schema'
 import { useProductMutations } from './useProductMutations'
 
+const MAX_PRICES = 4
 const round2 = (n: number): number => Math.round(n * 100) / 100
-
-const buildPrice = (
-    base: ProductPrice | undefined,
-    salePrice: number,
-    profit: number,
-    margin: number
-): ProductPricePayload => ({
-    ...(base?.id ? { id: base.id } : {}),
-    ...(base?.name ? { name: base.name } : {}),
-    sale_price: salePrice,
-    profit,
-    margin
-})
 
 const toDefaults = (product: Product | null): ProductFormData => ({
     name: product?.name ?? '',
@@ -34,8 +22,15 @@ const toDefaults = (product: Product | null): ProductFormData => ({
     show_in_pos: product?.show_in_pos ?? true,
     is_purchasable: product?.is_purchasable ?? false,
     stock: String(product?.stock ?? 0),
-    cost: String(product?.cost ?? 0),
-    sale_price: String(product?.prices?.[0]?.sale_price ?? product?.cost ?? 0)
+    cost: product?.cost ?? 0,
+    prices: product?.prices?.length
+        ? product.prices.map((p) => ({
+              id: p.id,
+              sale_price: p.sale_price,
+              profit: p.profit,
+              margin: p.margin
+          }))
+        : [{ sale_price: 0, profit: 0, margin: 0 }]
 })
 
 export const useProductForm = (product: Product | null, onSuccess: () => void) => {
@@ -49,18 +44,23 @@ export const useProductForm = (product: Product | null, onSuccess: () => void) =
         defaultValues: toDefaults(product)
     })
 
+    const { fields, append, remove } = useFieldArray({ control: form.control, name: 'prices' })
+
+    const addPrice = () => {
+        if (fields.length < MAX_PRICES) append({ sale_price: 0, profit: 0, margin: 0 })
+    }
+    const removePrice = (index: number) => {
+        if (fields.length > 1) remove(index)
+    }
+
     const submit = form.handleSubmit((data) => {
         setSubmitError('')
-        const cost = parseDecimal(data.cost)
-        const salePrice = parseDecimal(data.sale_price)
-        const profit = round2(salePrice - cost)
-        const margin = salePrice > 0 ? round2((profit / salePrice) * 100) : 0
-
-        // Edita solo el primer precio y PRESERVA los demás (el PUT reemplaza el
-        // set completo de prices; sin esto se borrarían precios creados en placepos).
-        const existing = product?.prices ?? []
-        const rest = existing.slice(1).map((p) => buildPrice(p, p.sale_price, p.profit, p.margin))
-        const prices = [buildPrice(existing[0], salePrice, profit, margin), ...rest]
+        const cost = data.cost
+        const prices: ProductPricePayload[] = data.prices.map((p) => {
+            const profit = round2(p.sale_price - cost)
+            const margin = p.sale_price > 0 ? round2((profit / p.sale_price) * 100) : 0
+            return { ...(p.id ? { id: p.id } : {}), sale_price: p.sale_price, profit, margin }
+        })
 
         const payload: ProductPayload = {
             name: data.name.trim(),
@@ -97,6 +97,11 @@ export const useProductForm = (product: Product | null, onSuccess: () => void) =
 
     return {
         form,
+        fields,
+        addPrice,
+        removePrice,
+        canAddPrice: fields.length < MAX_PRICES,
+        canRemovePrice: fields.length > 1,
         submit,
         isEdit,
         isSubmitting: create.isPending || update.isPending,

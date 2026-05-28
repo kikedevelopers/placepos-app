@@ -16,7 +16,18 @@ type ProductFormModalProps = {
 const FormBody = ({ product, onClose }: { product: Product | null; onClose: () => void }) => {
     const insets = useSafeAreaInsets()
     const { contentMaxWidth } = useResponsive()
-    const { form, submit, isEdit, isSubmitting, submitError } = useProductForm(product, onClose)
+    const {
+        form,
+        fields,
+        addPrice,
+        removePrice,
+        canAddPrice,
+        canRemovePrice,
+        submit,
+        isEdit,
+        isSubmitting,
+        submitError
+    } = useProductForm(product, onClose)
 
     const centered = contentMaxWidth
         ? { maxWidth: contentMaxWidth, width: '100%' as const, alignSelf: 'center' as const }
@@ -50,7 +61,14 @@ const FormBody = ({ product, onClose }: { product: Product | null; onClose: () =
                     showsVerticalScrollIndicator={false}
                 >
                     <View className="gap-4" style={centered}>
-                        <ProductFormFields form={form} />
+                        <ProductFormFields
+                            form={form}
+                            fields={fields}
+                            addPrice={addPrice}
+                            removePrice={removePrice}
+                            canAddPrice={canAddPrice}
+                            canRemovePrice={canRemovePrice}
+                        />
 
                         {submitError ? (
                             <View

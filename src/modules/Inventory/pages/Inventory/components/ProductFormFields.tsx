@@ -1,14 +1,34 @@
-import { View } from 'react-native'
-import { UseFormReturn } from 'react-hook-form'
-import { FormField } from '@/components'
+import { Pressable, Text, View } from 'react-native'
+import { Controller, useWatch, type FieldArrayWithId, type UseFormReturn } from 'react-hook-form'
+import { Plus } from 'lucide-react-native'
+import { FormField, MoneyInput } from '@/components'
 import { ProductFormData } from '../schemas/product.schema'
 import { CategoryField } from './CategoryField'
 import { PackagingField } from './PackagingField'
+import { PriceRow } from './PriceRow'
 import { SwitchRow } from './SwitchRow'
 
-export const ProductFormFields = ({ form }: { form: UseFormReturn<ProductFormData> }) => {
+type ProductFormFieldsProps = {
+    form: UseFormReturn<ProductFormData>
+    fields: FieldArrayWithId<ProductFormData, 'prices', 'id'>[]
+    addPrice: () => void
+    removePrice: (index: number) => void
+    canAddPrice: boolean
+    canRemovePrice: boolean
+}
+
+export const ProductFormFields = ({
+    form,
+    fields,
+    addPrice,
+    removePrice,
+    canAddPrice,
+    canRemovePrice
+}: ProductFormFieldsProps) => {
     const { control, watch, setValue, formState } = form
     const errors = formState.errors
+    const cost = useWatch({ control, name: 'cost' }) ?? 0
+    const pricesError = errors.prices?.root?.message ?? errors.prices?.message
 
     return (
         <View className="gap-4">
@@ -69,33 +89,66 @@ export const ProductFormFields = ({ form }: { form: UseFormReturn<ProductFormDat
                 <View className="flex-1">
                     <FormField
                         control={control}
-                        name="cost"
-                        label="Costo unitario"
+                        name="stock"
+                        label="Stock disponible"
                         placeholder="0"
-                        error={errors.cost?.message}
+                        error={errors.stock?.message}
                         keyboardType="decimal-pad"
                     />
                 </View>
                 <View className="flex-1">
-                    <FormField
+                    <Controller
                         control={control}
-                        name="sale_price"
-                        label="Precio de venta"
-                        placeholder="0"
-                        error={errors.sale_price?.message}
-                        keyboardType="decimal-pad"
+                        name="cost"
+                        render={({ field }) => (
+                            <MoneyInput
+                                label="Costo unitario"
+                                value={field.value}
+                                onChangeValue={(v) => {
+                                    field.onChange(v ?? 0)
+                                    // Revalida los precios (precio ≥ costo) al cambiar el costo.
+                                    form.trigger('prices')
+                                }}
+                                onBlur={field.onBlur}
+                                prefix="$ "
+                                error={errors.cost?.message}
+                            />
+                        )}
                     />
                 </View>
             </View>
 
-            <FormField
-                control={control}
-                name="stock"
-                label="Stock disponible"
-                placeholder="0"
-                error={errors.stock?.message}
-                keyboardType="decimal-pad"
-            />
+            <View className="gap-3">
+                <View className="flex-row items-center justify-between">
+                    <Text className="text-foreground/70 text-[13px] font-semibold ml-0.5">
+                        Precios de venta
+                    </Text>
+                    {canAddPrice ? (
+                        <Pressable
+                            onPress={addPrice}
+                            className="flex-row items-center gap-1 rounded-full px-3 py-1.5 active:opacity-80"
+                            style={{ backgroundColor: 'hsla(217, 91%, 50%, 0.12)' }}
+                        >
+                            <Plus size={14} color="hsl(217, 91%, 50%)" strokeWidth={2.5} />
+                            <Text className="text-primary text-xs font-semibold">Agregar</Text>
+                        </Pressable>
+                    ) : null}
+                </View>
+                {pricesError ? (
+                    <Text className="text-destructive text-xs ml-0.5">{pricesError}</Text>
+                ) : null}
+                {fields.map((field, index) => (
+                    <PriceRow
+                        key={field.id}
+                        control={control}
+                        index={index}
+                        cost={cost}
+                        canRemove={canRemovePrice}
+                        onRemove={() => removePrice(index)}
+                        error={errors.prices?.[index]?.sale_price?.message}
+                    />
+                ))}
+            </View>
 
             <SwitchRow
                 label="Disponible para venta"
