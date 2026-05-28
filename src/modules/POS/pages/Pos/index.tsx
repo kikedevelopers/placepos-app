@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import { useRouter } from 'expo-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ShoppingCart, X } from 'lucide-react-native'
+import { ReceiptText, ScanLine, ShoppingCart, Wallet, X } from 'lucide-react-native'
 import { createSale, CreateSalePayload, PosProduct } from '@/api/requests/pos'
 import { ScreenState, SearchField } from '@/components'
 import { useResponsive } from '@/hooks/useResponsive'
@@ -16,6 +16,9 @@ import { usePosItems } from './hooks/usePosData'
 import { ProductCard } from './components/ProductCard'
 import { ConfiguratorInitial, ProductConfigurator } from './components/ProductConfigurator'
 import { CartSheet } from './components/CartSheet'
+import { BarcodeScannerModal } from './components/BarcodeScannerModal'
+import { DailyTicketsModal } from './components/DailyTicketsModal'
+import { CashModal } from './components/CashModal'
 import { PostActionDialog } from './components/PostActionDialog'
 import { PaymentModal } from './components/PaymentModal'
 import { ChargeOrder } from './hooks/usePayment'
@@ -66,6 +69,9 @@ const Pos = () => {
 
     const [config, setConfig] = useState<ConfigState | null>(null)
     const [cartOpen, setCartOpen] = useState(false)
+    const [scanOpen, setScanOpen] = useState(false)
+    const [ticketsOpen, setTicketsOpen] = useState(false)
+    const [cashOpen, setCashOpen] = useState(false)
     const [postOrder, setPostOrder] = useState<ChargeOrder | null>(null)
     const [payOrder, setPayOrder] = useState<ChargeOrder | null>(null)
     const [registerError, setRegisterError] = useState('')
@@ -97,6 +103,12 @@ const Pos = () => {
             addToCart(item)
         }
         setConfig(null)
+    }
+
+    const onScanned = (code: string) => {
+        const product = (data ?? []).find((p) => p.bar_code === code)
+        if (product) setConfig({ product, initial: null, editId: null })
+        else setSearch(code)
     }
 
     const onEditItem = (item: CartItem) => {
@@ -139,6 +151,8 @@ const Pos = () => {
 
     const onPaid = () => {
         queryClient.invalidateQueries({ queryKey: ['pos', 'items'] })
+        queryClient.invalidateQueries({ queryKey: ['sales', 'today'] })
+        queryClient.invalidateQueries({ queryKey: ['pos', 'cash-summary'] })
         setPayOrder(null)
     }
 
@@ -155,16 +169,42 @@ const Pos = () => {
                         <X size={22} color="hsl(215, 16%, 40%)" />
                     </Pressable>
                     <Text className="text-foreground text-base font-bold">Punto de venta</Text>
-                    <View className="w-10" />
+                    <View className="flex-row items-center">
+                        <Pressable
+                            onPress={() => setCashOpen(true)}
+                            hitSlop={8}
+                            className="w-10 h-10 items-center justify-center active:opacity-60"
+                        >
+                            <Wallet size={20} color="hsl(215, 16%, 40%)" strokeWidth={2} />
+                        </Pressable>
+                        <Pressable
+                            onPress={() => setTicketsOpen(true)}
+                            hitSlop={8}
+                            className="w-10 h-10 items-center justify-center active:opacity-60"
+                        >
+                            <ReceiptText size={20} color="hsl(215, 16%, 40%)" strokeWidth={2} />
+                        </Pressable>
+                    </View>
                 </View>
             </SafeAreaView>
 
-            <View className="px-5 pt-3 pb-1">
-                <SearchField
-                    value={search}
-                    onChangeText={setSearch}
-                    placeholder="Buscar por nombre, SKU o código de barras"
-                />
+            <View className="flex-row items-center gap-2 px-5 pt-3 pb-1">
+                <View className="flex-1">
+                    <SearchField
+                        value={search}
+                        onChangeText={setSearch}
+                        placeholder="Buscar por nombre, SKU o código"
+                    />
+                </View>
+                <Pressable
+                    onPress={() => {
+                        Keyboard.dismiss()
+                        setScanOpen(true)
+                    }}
+                    className="w-11 h-11 rounded-full bg-primary items-center justify-center active:opacity-80"
+                >
+                    <ScanLine size={20} color="white" strokeWidth={2.2} />
+                </Pressable>
             </View>
 
             {isLoading ? <ScreenState kind="loading" /> : null}
@@ -249,6 +289,13 @@ const Pos = () => {
                 onClose={() => setPayOrder(null)}
                 onPaid={onPaid}
             />
+            <BarcodeScannerModal
+                visible={scanOpen}
+                onClose={() => setScanOpen(false)}
+                onScanned={onScanned}
+            />
+            <DailyTicketsModal visible={ticketsOpen} onClose={() => setTicketsOpen(false)} />
+            <CashModal visible={cashOpen} onClose={() => setCashOpen(false)} />
         </View>
     )
 }

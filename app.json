@@ -43,7 +43,13 @@
           }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permite escanear códigos de barras de productos en el punto de venta."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
