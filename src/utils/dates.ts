@@ -13,6 +13,13 @@ export const daysAgoISO = (days: number): string => {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/** Suma `days` días a hoy y devuelve `YYYY-MM-DD` (fechas de vencimiento). */
+export const daysAheadISO = (days: number): string => {
+    const d = new Date()
+    d.setDate(d.getDate() + days)
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 /** Primer día del mes actual en `YYYY-MM-DD`. */
 export const monthStartISO = (): string => {
     const d = new Date()

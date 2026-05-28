@@ -43,3 +43,9 @@ export const formatCompactCurrency = (value: number | undefined | null): string 
  * teclado decimal en es-CO usa coma). Devuelve NaN si no es numérico.
  */
 export const parseDecimal = (value: string): number => Number(value.replace(',', '.'))
+
+/** Redondea a `decimals` evitando ruido de coma flotante (suficiente para POS). */
+export const roundTo = (value: number, decimals = 2): number => {
+    const factor = 10 ** decimals
+    return Math.round((Number.isFinite(value) ? value : 0) * factor) / factor
+}
