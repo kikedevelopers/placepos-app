@@ -21,3 +21,25 @@ export const formatCurrency = (
         maximumFractionDigits: decimals
     }).format(safe)
 }
+
+export const formatNumber = (value: number | undefined | null, maxDecimals = 2): string => {
+    const safe = Number.isFinite(value) ? (value as number) : 0
+    return new Intl.NumberFormat(DEFAULT_LOCALE, { maximumFractionDigits: maxDecimals }).format(safe)
+}
+
+/** Moneda compacta para cifras grandes (ej. "$12,4 mill."). Evita truncar. */
+export const formatCompactCurrency = (value: number | undefined | null): string => {
+    const safe = Number.isFinite(value) ? (value as number) : 0
+    return new Intl.NumberFormat(DEFAULT_LOCALE, {
+        style: 'currency',
+        currency: DEFAULT_CURRENCY,
+        notation: 'compact',
+        maximumFractionDigits: 1
+    }).format(safe)
+}
+
+/**
+ * Convierte un string de input a número aceptando coma O punto decimal (el
+ * teclado decimal en es-CO usa coma). Devuelve NaN si no es numérico.
+ */
+export const parseDecimal = (value: string): number => Number(value.replace(',', '.'))

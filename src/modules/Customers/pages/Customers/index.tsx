@@ -1,51 +1,19 @@
 import { useMemo, useState } from 'react'
-import { FlatList, Text, View } from 'react-native'
-import { LucideIcon, Plus, UserPlus, Users } from 'lucide-react-native'
+import { FlatList, View } from 'react-native'
+import { Plus, UserPlus, Users } from 'lucide-react-native'
 import { Customer } from '@/api/requests/customers'
-import { PressableScale, ScreenState, SearchField } from '@/components'
+import { PressableScale, ScreenState, SearchField, StatTile } from '@/components'
 import { useResponsive } from '@/hooks/useResponsive'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { useUserRole } from '@/hooks/useUserRole'
 import { getErrorMessage } from '@/utils/errors'
 import { CustomerCard } from './components/CustomerCard'
 import { CustomerFormModal } from './components/CustomerFormModal'
 import { useCustomerAnalytics, useCustomers } from './hooks/useCustomers'
 
-const StatTile = ({
-    icon: Icon,
-    label,
-    value,
-    bg,
-    fg
-}: {
-    icon: LucideIcon
-    label: string
-    value: string
-    bg: string
-    fg: string
-}) => (
-    <View
-        className="flex-1 bg-card rounded-2xl p-4 border border-border"
-        style={{
-            shadowColor: 'hsl(222, 47%, 11%)',
-            shadowOpacity: 0.05,
-            shadowRadius: 12,
-            shadowOffset: { width: 0, height: 6 },
-            elevation: 2
-        }}
-    >
-        <View
-            className="w-9 h-9 rounded-xl items-center justify-center mb-2.5"
-            style={{ backgroundColor: bg }}
-        >
-            <Icon size={18} color={fg} strokeWidth={2} />
-        </View>
-        <Text className="text-foreground text-lg font-bold">{value}</Text>
-        <Text className="text-muted-foreground text-xs mt-0.5">{label}</Text>
-    </View>
-)
-
 const Customers = () => {
     const { columns, contentMaxWidth } = useResponsive()
+    const { canManage } = useUserRole()
     const [search, setSearch] = useState('')
     const debounced = useDebouncedValue(search, 250)
 
@@ -79,6 +47,7 @@ const Customers = () => {
         setFormOpen(true)
     }
     const openEdit = (customer: Customer) => {
+        if (!canManage) return
         setEditing(customer)
         setFormOpen(true)
     }
@@ -93,12 +62,14 @@ const Customers = () => {
                         placeholder="Buscar por nombre, correo o documento"
                     />
                 </View>
-                <PressableScale
-                    onPress={openCreate}
-                    className="w-11 h-11 rounded-xl bg-primary items-center justify-center"
-                >
-                    <Plus size={22} color="white" strokeWidth={2.5} />
-                </PressableScale>
+                {canManage ? (
+                    <PressableScale
+                        onPress={openCreate}
+                        className="w-11 h-11 rounded-xl bg-primary items-center justify-center"
+                    >
+                        <Plus size={22} color="white" strokeWidth={2.5} />
+                    </PressableScale>
+                ) : null}
             </View>
 
             {analytics.data ? (
@@ -143,13 +114,11 @@ const Customers = () => {
                 numColumns={columns}
                 columnWrapperStyle={columns > 1 ? { gap: 12 } : undefined}
                 keyExtractor={(item, index) => (item ? String(item.id) : `spacer-${index}`)}
-                renderItem={({ item }) =>
-                    item ? (
-                        <CustomerCard customer={item} onPress={() => openEdit(item)} />
-                    ) : (
-                        <View className="flex-1" />
-                    )
-                }
+                renderItem={({ item }) => {
+                    if (!item) return <View className="flex-1" />
+                    const card = <CustomerCard customer={item} onPress={() => openEdit(item)} />
+                    return columns > 1 ? <View className="flex-1">{card}</View> : card
+                }}
                 ListHeaderComponent={header}
                 contentContainerClassName="px-5 pt-4 pb-8 gap-3"
                 contentContainerStyle={

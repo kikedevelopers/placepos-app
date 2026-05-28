@@ -1,15 +1,14 @@
 import { useState } from 'react'
 import { Text, TextInput, TextInputProps, View } from 'react-native'
-import { Control, Controller } from 'react-hook-form'
-import { CustomerFormData } from '../schemas/customer.schema'
+import { Control, Controller, FieldValues, Path } from 'react-hook-form'
 
 const BORDER = 'hsla(214, 32%, 89%, 0.9)'
 const FOCUS = 'hsl(217, 91%, 50%)'
 const ERROR = 'hsl(0, 84%, 55%)'
 
-type FormFieldProps = {
-    control: Control<CustomerFormData>
-    name: 'name' | 'doc_number' | 'phone' | 'email' | 'address'
+type FormFieldProps<T extends FieldValues> = {
+    control: Control<T>
+    name: Path<T>
     label: string
     placeholder?: string
     error?: string
@@ -19,7 +18,7 @@ type FormFieldProps = {
     maxLength?: number
 }
 
-export const FormField = ({
+export function FormField<T extends FieldValues>({
     control,
     name,
     label,
@@ -29,7 +28,7 @@ export const FormField = ({
     keyboardType,
     autoCapitalize = 'sentences',
     maxLength
-}: FormFieldProps) => {
+}: FormFieldProps<T>) {
     const [focused, setFocused] = useState(false)
     const borderColor = error ? ERROR : focused ? FOCUS : BORDER
 

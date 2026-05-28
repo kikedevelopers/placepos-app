@@ -14,7 +14,7 @@ export const CustomerCard = ({
     const meta = [customer.doc_number || 'Sin documento', customer.phone].filter(Boolean).join(' · ')
 
     return (
-        <Pressable onPress={onPress} className="flex-1 active:opacity-90 active:scale-[0.99]">
+        <Pressable onPress={onPress} className="active:opacity-90 active:scale-[0.99]">
             <View
                 className="bg-card rounded-2xl border border-border p-4 flex-row items-center gap-3"
                 style={{

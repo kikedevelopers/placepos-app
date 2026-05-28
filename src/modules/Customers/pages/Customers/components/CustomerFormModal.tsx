@@ -2,10 +2,9 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AlertCircle, X } from 'lucide-react-native'
 import { Customer } from '@/api/requests/customers'
-import { PrimaryButton } from '@/components'
+import { FormField, PrimaryButton } from '@/components'
 import { useResponsive } from '@/hooks/useResponsive'
 import { PersonTypeToggle } from './PersonTypeToggle'
-import { FormField } from './FormField'
 import { useCustomerForm } from '../hooks/useCustomerForm'
 
 type CustomerFormModalProps = {
