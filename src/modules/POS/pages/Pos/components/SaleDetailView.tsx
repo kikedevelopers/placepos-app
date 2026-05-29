@@ -5,8 +5,8 @@ import { PrimaryButton, ScreenState } from '@/components'
 import { getErrorMessage } from '@/utils/errors'
 import { formatCurrency, formatNumber } from '@/utils/numbers'
 import { formatDateTime } from '@/utils/dates'
+import { buildReceipt } from '@/utils/receipt'
 import { useSale } from '../hooks/useSales'
-import { buildReceipt } from '../utils/receipt'
 
 const METHOD_LABEL: Record<string, string> = {
     CASH: 'Efectivo',

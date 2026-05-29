@@ -17,9 +17,10 @@ export const buildReceipt = (sale: SaleDetail, company: string): string => {
         .map((p) => `${METHOD_LABEL[p.paymentMethod] ?? p.paymentMethod}: ${formatCurrency(p.amountPaid)}`)
         .join('\n')
     const change = sale.payments.find((p) => p.changeAmount > 0)
-    const credit = sale.credit && sale.credit.balance > 0
-        ? `\nCrédito (saldo): ${formatCurrency(sale.credit.balance)}\nVence: ${sale.credit.dueDate || '—'}`
-        : ''
+    const credit =
+        sale.credit && sale.credit.balance > 0
+            ? `\nCrédito (saldo): ${formatCurrency(sale.credit.balance)}\nVence: ${sale.credit.dueDate || '—'}`
+            : ''
 
     return [
         company || 'Recibo',

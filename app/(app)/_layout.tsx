@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar'
 import { AppHeader } from '@/components/AppHeader'
 import { AppTabBar } from '@/components/AppTabBar'
 import { GLASS_BAR_HEIGHT } from '@/components/tabbar/config'
+import { TicketViewerHost } from '@/components/TicketViewer'
 import { SUPPORTS_LIQUID_GLASS } from '@/hooks/useLiquidGlass'
 
 export default function AppLayout() {
@@ -24,6 +25,7 @@ export default function AppLayout() {
                 <Slot />
             </View>
             <AppTabBar />
+            <TicketViewerHost />
         </View>
     )
 }
