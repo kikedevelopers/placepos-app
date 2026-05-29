@@ -1,73 +1,34 @@
-import { ScrollView, Share, Text, useColorScheme, View } from 'react-native'
+import { useState } from 'react'
+import { Share, useColorScheme, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Share2, TrendingUp, X } from 'lucide-react-native'
+import Animated, {
+    Extrapolation,
+    interpolate,
+    useAnimatedScrollHandler,
+    useAnimatedStyle,
+    useReducedMotion,
+    useSharedValue
+} from 'react-native-reanimated'
+import { Share2, X } from 'lucide-react-native'
 import { FadeInUp } from '@/components/FadeInUp'
 import { PressableScale } from '@/components/PressableScale'
 import { PrimaryButton } from '@/components/PrimaryButton'
 import { ScreenState } from '@/components/ScreenState'
 import { useProfile } from '@/hooks/useProfile'
-import type { SaleDetail } from '@/api/requests/sales'
+import { useUserRole } from '@/hooks/useUserRole'
 import { getErrorMessage } from '@/utils/errors'
-import { formatCurrency } from '@/utils/numbers'
 import { buildReceipt } from '@/utils/receipt'
 import { useSaleDetail } from './useSaleDetail'
+import { TicketHero } from './components/TicketHero'
 import { TicketReceipt } from './components/TicketReceipt'
+import { FinancialSummary } from './components/FinancialSummary'
 import { TicketPayments } from './components/TicketPayments'
 import { TicketCreditCard } from './components/TicketCreditCard'
 import { TicketNoteCard } from './components/TicketNoteCard'
-import { InfoSection } from './components/InfoSection'
 
-type Tone = { fg: string; bg: string }
-const TONE = {
-    success: { fg: 'hsl(158, 64%, 34%)', bg: 'hsla(158, 64%, 38%, 0.14)' },
-    warning: { fg: 'hsl(32, 95%, 40%)', bg: 'hsla(32, 95%, 44%, 0.16)' },
-    destructive: { fg: 'hsl(0, 74%, 48%)', bg: 'hsla(0, 84%, 55%, 0.14)' }
-} satisfies Record<string, Tone>
-
-type Chip = { label: string; tone: Tone }
-
-const statusChips = (sale: SaleDetail): Chip[] => {
-    const isOrder = sale.ticketType === 'ORDER'
-    const chips: Chip[] = [
-        isOrder ? { label: 'Pedido', tone: TONE.warning } : { label: 'Venta', tone: TONE.success }
-    ]
-    const credit = sale.credit
-    if (credit && credit.status !== 'PAID' && credit.balance > 0) {
-        const overdue = credit.dueDate ? new Date(credit.dueDate) < new Date() : false
-        chips.push({
-            label: overdue ? 'Vencida' : credit.status === 'PARTIAL' ? 'Abono parcial' : 'Por cobrar',
-            tone: overdue ? TONE.destructive : TONE.warning
-        })
-    } else if (sale.ticketType === 'SALE') {
-        chips.push({ label: 'Pagada', tone: TONE.success })
-    }
-    return chips
-}
-
-const StatusChip = ({ chip }: { chip: Chip }) => (
-    <View
-        className="flex-row items-center gap-1.5 rounded-full px-3 py-1"
-        style={{ backgroundColor: chip.tone.bg }}
-    >
-        <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: chip.tone.fg }} />
-        <Text className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: chip.tone.fg }}>
-            {chip.label}
-        </Text>
-    </View>
-)
-
-const ProfitRow = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
-    <View className="flex-row items-center justify-between py-1.5">
-        <Text className="text-muted-foreground text-sm">{label}</Text>
-        <Text className="text-sm font-semibold tabular-nums" style={tone ? { color: tone } : undefined}>
-            {value}
-        </Text>
-    </View>
-)
-
-const TopBar = ({ onClose }: { onClose: () => void }) => (
-    <View className="flex-row items-center justify-between px-5 pt-3 pb-2">
-        <View className="h-1 w-9 rounded-full bg-border" />
+/** Botón cerrar fijo (siempre clickeable, también sobre el hero desvanecido). */
+const CloseButton = ({ onClose, style }: { onClose: () => void; style?: object }) => (
+    <View className="absolute right-4 z-30" style={style}>
         <PressableScale
             onPress={onClose}
             hitSlop={10}
@@ -75,7 +36,7 @@ const TopBar = ({ onClose }: { onClose: () => void }) => (
             className="h-9 w-9 items-center justify-center rounded-full bg-card border border-border"
             containerStyle={{
                 shadowColor: '#000',
-                shadowOpacity: 0.08,
+                shadowOpacity: 0.1,
                 shadowRadius: 6,
                 shadowOffset: { width: 0, height: 2 }
             }}
@@ -94,11 +55,46 @@ export const TicketViewerContent = ({
 }) => {
     const insets = useSafeAreaInsets()
     const scheme = useColorScheme()
+    const reducedMotion = useReducedMotion()
     const desk = scheme === 'dark' ? 'hsl(222, 47%, 9%)' : 'hsl(214, 22%, 92%)'
+
+    // Altura real del hero (para reservar el espacio del contenido y calcular
+    // el rango de fade/parallax). Estimado inicial hasta el primer onLayout.
+    const [heroHeight, setHeroHeight] = useState(200)
+    const scrollY = useSharedValue(0)
+    const onScroll = useAnimatedScrollHandler((e) => {
+        scrollY.value = e.contentOffset.y
+    })
+
+    // El hero se desvanece y "se queda atrás" (parallax) al bajar; al subir
+    // reaparece con la transición inversa, atada al scroll.
+    const heroStyle = useAnimatedStyle(() => {
+        const range = Math.max(heroHeight, 1)
+        return {
+            opacity: interpolate(scrollY.value, [0, range * 0.8], [1, 0], Extrapolation.CLAMP),
+            transform: reducedMotion
+                ? []
+                : [
+                      {
+                          translateY: interpolate(
+                              scrollY.value,
+                              [0, range],
+                              [0, -range * 0.4],
+                              Extrapolation.CLAMP
+                          )
+                      }
+                  ]
+        }
+    })
 
     const { data: sale, isLoading, isError, error } = useSaleDetail(ticketId)
     const { data: profile } = useProfile()
+    const { role } = useUserRole()
     const company = profile?.payload?.company_profile?.primary ?? null
+
+    // Igual que placepos: la ganancia/margen solo la ven owner/superadmin.
+    // Durante el cold start (role null) no se oculta al caso común (owner).
+    const canViewProfit = role == null || role === 'owner' || role === 'superadmin'
 
     const share = async () => {
         if (!sale) return
@@ -111,8 +107,8 @@ export const TicketViewerContent = ({
 
     if (isLoading || (!sale && !isError)) {
         return (
-            <View className="flex-1" style={{ backgroundColor: desk }}>
-                <TopBar onClose={onClose} />
+            <View className="flex-1 bg-background">
+                <CloseButton onClose={onClose} style={{ top: 12 }} />
                 <ScreenState kind="loading" />
             </View>
         )
@@ -120,27 +116,37 @@ export const TicketViewerContent = ({
 
     if (isError || !sale) {
         return (
-            <View className="flex-1" style={{ backgroundColor: desk }}>
-                <TopBar onClose={onClose} />
+            <View className="flex-1 bg-background">
+                <CloseButton onClose={onClose} style={{ top: 12 }} />
                 <ScreenState kind="error" message={getErrorMessage(error)} />
             </View>
         )
     }
 
-    const chips = statusChips(sale)
-    const positiveProfit = sale.profit >= 0
-
     return (
         <View className="flex-1" style={{ backgroundColor: desk }}>
-            <TopBar onClose={onClose} />
+            {/* Hero detrás del contenido: el scroll pasa por encima. */}
+            <Animated.View
+                onLayout={(e) => setHeroHeight(e.nativeEvent.layout.height)}
+                style={[{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 0 }, heroStyle]}
+            >
+                <TicketHero sale={sale} />
+            </Animated.View>
 
-            <ScrollView contentContainerClassName="px-4 pb-4 gap-3.5" showsVerticalScrollIndicator={false}>
-                <View className="flex-row flex-wrap justify-center gap-2 pt-1 pb-1">
-                    {chips.map((chip) => (
-                        <StatusChip key={chip.label} chip={chip} />
-                    ))}
-                </View>
+            <CloseButton onClose={onClose} style={{ top: 8 }} />
 
+            <Animated.ScrollView
+                onScroll={onScroll}
+                scrollEventThrottle={16}
+                showsVerticalScrollIndicator={false}
+                style={{ backgroundColor: 'transparent' }}
+                contentContainerStyle={{
+                    paddingTop: heroHeight + 14,
+                    paddingHorizontal: 16,
+                    paddingBottom: 16,
+                    gap: 14
+                }}
+            >
                 {/* El recibo: protagonista, "papel" con sombra premium. */}
                 <FadeInUp index={0}>
                     <View
@@ -157,21 +163,8 @@ export const TicketViewerContent = ({
                     </View>
                 </FadeInUp>
 
-                {/* Detalles de gestión (no van en el papel del recibo). */}
                 <FadeInUp index={1}>
-                    <InfoSection
-                        title="Rentabilidad"
-                        icon={TrendingUp}
-                        iconColor="hsl(258, 70%, 56%)"
-                        iconBg="hsla(258, 70%, 56%, 0.12)"
-                    >
-                        <ProfitRow label="Costo" value={formatCurrency(sale.cost)} />
-                        <ProfitRow
-                            label="Ganancia"
-                            value={`${formatCurrency(sale.profit)} · ${sale.margin.toFixed(1)}%`}
-                            tone={positiveProfit ? 'hsl(158, 64%, 34%)' : 'hsl(0, 74%, 48%)'}
-                        />
-                    </InfoSection>
+                    <FinancialSummary sale={sale} canViewProfit={canViewProfit} />
                 </FadeInUp>
 
                 {sale.payments.length > 0 ? (
@@ -191,7 +184,7 @@ export const TicketViewerContent = ({
                         <TicketNoteCard note={sale.notes} />
                     </FadeInUp>
                 ) : null}
-            </ScrollView>
+            </Animated.ScrollView>
 
             <View
                 className="border-t border-border/70 px-5 pt-3 bg-card"
