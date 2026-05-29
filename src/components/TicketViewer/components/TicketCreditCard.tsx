@@ -3,6 +3,7 @@ import { CalendarClock } from 'lucide-react-native'
 import type { SaleDetail } from '@/api/requests/sales'
 import { formatCurrency } from '@/utils/numbers'
 import { formatShortDate } from '@/utils/dates'
+import { CollapsibleSection } from './CollapsibleSection'
 
 const Row = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
     <View className="flex-row items-center justify-between py-1.5">
@@ -18,36 +19,34 @@ export const TicketCreditCard = ({ credit }: { credit: NonNullable<SaleDetail['c
     const balanceTone = overdue ? 'hsl(0, 74%, 48%)' : 'hsl(32, 95%, 40%)'
 
     return (
-        <View
-            className="rounded-2xl border p-4"
-            style={{
-                backgroundColor: overdue ? 'hsla(0, 84%, 55%, 0.06)' : 'hsla(32, 95%, 44%, 0.08)',
-                borderColor: overdue ? 'hsla(0, 84%, 55%, 0.28)' : 'hsla(32, 95%, 44%, 0.28)'
-            }}
+        <CollapsibleSection
+            title="Crédito"
+            subtitle={`Saldo ${formatCurrency(credit.balance)}`}
+            icon={CalendarClock}
+            iconColor={balanceTone}
+            iconBg={overdue ? 'hsla(0, 84%, 55%, 0.12)' : 'hsla(32, 95%, 44%, 0.14)'}
+            trailing={
+                overdue ? (
+                    <View
+                        className="rounded-full px-2 py-0.5"
+                        style={{ backgroundColor: 'hsla(0, 84%, 55%, 0.14)' }}
+                    >
+                        <Text className="text-[10px] font-bold uppercase" style={{ color: 'hsl(0, 74%, 48%)' }}>
+                            Vencido
+                        </Text>
+                    </View>
+                ) : undefined
+            }
+            defaultOpen={false}
         >
-            <View className="flex-row items-center gap-2.5 mb-2">
-                <View
-                    className="h-8 w-8 rounded-xl items-center justify-center"
-                    style={{ backgroundColor: overdue ? 'hsla(0, 84%, 55%, 0.12)' : 'hsla(32, 95%, 44%, 0.14)' }}
-                >
-                    <CalendarClock size={16} color={balanceTone} strokeWidth={2.2} />
+            <View className="pt-1">
+                <Row label="Saldo pendiente" value={formatCurrency(credit.balance)} tone={balanceTone} />
+                <Row label="Abonado" value={formatCurrency(credit.paidAmount)} />
+                <Row label="Total del crédito" value={formatCurrency(credit.totalAmount)} />
+                <View className="border-t border-border/50 mt-1.5 pt-1.5">
+                    <Row label="Vence" value={credit.dueDate ? formatShortDate(credit.dueDate) : '—'} />
                 </View>
-                <Text className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex-1">
-                    Crédito
-                </Text>
-                {overdue ? (
-                    <Text className="text-[10px] font-bold uppercase" style={{ color: 'hsl(0, 74%, 48%)' }}>
-                        Vencido
-                    </Text>
-                ) : null}
             </View>
-
-            <Row label="Saldo pendiente" value={formatCurrency(credit.balance)} tone={balanceTone} />
-            <Row label="Abonado" value={formatCurrency(credit.paidAmount)} />
-            <Row label="Total del crédito" value={formatCurrency(credit.totalAmount)} />
-            <View className="border-t border-border/50 mt-1.5 pt-1.5">
-                <Row label="Vence" value={credit.dueDate ? formatShortDate(credit.dueDate) : '—'} />
-            </View>
-        </View>
+        </CollapsibleSection>
     )
 }

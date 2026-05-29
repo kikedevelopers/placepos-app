@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Share, useColorScheme, View } from 'react-native'
+import { useRef, useState } from 'react'
+import { useColorScheme, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, {
     Extrapolation,
@@ -17,7 +17,6 @@ import { ScreenState } from '@/components/ScreenState'
 import { useProfile } from '@/hooks/useProfile'
 import { useUserRole } from '@/hooks/useUserRole'
 import { getErrorMessage } from '@/utils/errors'
-import { buildReceipt } from '@/utils/receipt'
 import { useSaleDetail } from './useSaleDetail'
 import { TicketHero } from './components/TicketHero'
 import { TicketReceipt } from './components/TicketReceipt'
@@ -25,6 +24,8 @@ import { FinancialSummary } from './components/FinancialSummary'
 import { TicketPayments } from './components/TicketPayments'
 import { TicketCreditCard } from './components/TicketCreditCard'
 import { TicketNoteCard } from './components/TicketNoteCard'
+import { ShareSheet } from './components/ShareSheet'
+import { useShareTicket } from './share/useShareTicket'
 
 /** Botón cerrar fijo (siempre clickeable, también sobre el hero desvanecido). */
 const CloseButton = ({ onClose, style }: { onClose: () => void; style?: object }) => (
@@ -96,13 +97,20 @@ export const TicketViewerContent = ({
     // Durante el cold start (role null) no se oculta al caso común (owner).
     const canViewProfit = role == null || role === 'owner' || role === 'superadmin'
 
-    const share = async () => {
+    // Compartir: selector imagen/PDF. La imagen se captura de un recibo
+    // renderizado fuera de pantalla (fondo blanco, ancho fijo), igual que placepos.
+    const receiptRef = useRef<View>(null)
+    const [shareOpen, setShareOpen] = useState(false)
+    const { exporting, shareAsImage, shareAsPdf } = useShareTicket()
+
+    const handleShareImage = async () => {
+        await shareAsImage(receiptRef)
+        setShareOpen(false)
+    }
+    const handleSharePdf = async () => {
         if (!sale) return
-        try {
-            await Share.share({ message: buildReceipt(sale, company?.name ?? '') })
-        } catch {
-            // El usuario canceló o el share no está disponible; sin acción.
-        }
+        await shareAsPdf(sale, company)
+        setShareOpen(false)
     }
 
     if (isLoading || (!sale && !isError)) {
@@ -167,11 +175,9 @@ export const TicketViewerContent = ({
                     <FinancialSummary sale={sale} canViewProfit={canViewProfit} />
                 </FadeInUp>
 
-                {sale.payments.length > 0 ? (
-                    <FadeInUp index={2}>
-                        <TicketPayments sale={sale} />
-                    </FadeInUp>
-                ) : null}
+                <FadeInUp index={2}>
+                    <TicketPayments sale={sale} />
+                </FadeInUp>
 
                 {sale.credit ? (
                     <FadeInUp index={3}>
@@ -190,8 +196,31 @@ export const TicketViewerContent = ({
                 className="border-t border-border/70 px-5 pt-3 bg-card"
                 style={{ paddingBottom: Math.max(insets.bottom, 12) }}
             >
-                <PrimaryButton label="Compartir recibo" onPress={share} icon={Share2} />
+                <PrimaryButton
+                    label="Compartir recibo"
+                    onPress={() => setShareOpen(true)}
+                    icon={Share2}
+                />
             </View>
+
+            {/* Recibo fuera de pantalla para capturar como imagen (fondo blanco,
+                ancho fijo). collapsable={false} para que sea capturable en Android. */}
+            <View
+                pointerEvents="none"
+                style={{ position: 'absolute', left: -10000, top: 0, width: 380 }}
+            >
+                <View ref={receiptRef} collapsable={false} style={{ backgroundColor: '#ffffff' }}>
+                    <TicketReceipt sale={sale} company={company} />
+                </View>
+            </View>
+
+            <ShareSheet
+                visible={shareOpen}
+                exporting={exporting}
+                onClose={() => setShareOpen(false)}
+                onImage={handleShareImage}
+                onPdf={handleSharePdf}
+            />
         </View>
     )
 }
