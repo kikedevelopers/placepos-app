@@ -7,11 +7,13 @@ import { getErrorMessage } from '@/utils/errors'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useCreditsReport } from '../hooks/useCreditsReport'
 import { FilterChips, SearchField } from '@/components'
+import { rangeForPreset } from '../components/DateRangeChips'
 import { ReportStatCard } from '../components/ReportStatCard'
 import { ReportState } from '../components/ReportState'
 import { CreditCard } from '../components/CreditCard'
 
 type StatusFilter = 'ALL' | CreditStatus
+type RangeFilter = 'all' | 'today' | '7d' | 'month'
 
 const STATUS_OPTIONS: readonly { id: StatusFilter; label: string }[] = [
     { id: 'ALL', label: 'Todos' },
@@ -20,12 +22,23 @@ const STATUS_OPTIONS: readonly { id: StatusFilter; label: string }[] = [
     { id: 'PAID', label: 'Pagado' }
 ]
 
+// En créditos el rango es opcional (default "Todo"), igual que placepos.
+const RANGE_OPTIONS: readonly { id: RangeFilter; label: string }[] = [
+    { id: 'all', label: 'Todo' },
+    { id: 'today', label: 'Hoy' },
+    { id: '7d', label: '7 días' },
+    { id: 'month', label: 'Este mes' }
+]
+
 export const CreditsReportView = () => {
     const [status, setStatus] = useState<StatusFilter>('ALL')
+    const [range, setRange] = useState<RangeFilter>('all')
     const [search, setSearch] = useState('')
     const debounced = useDebouncedValue(search)
 
+    const dates = range === 'all' ? {} : rangeForPreset(range)
     const { data, isLoading, isError, error } = useCreditsReport({
+        ...dates,
         status: status === 'ALL' ? undefined : status,
         search: debounced || undefined
     })
@@ -36,6 +49,7 @@ export const CreditsReportView = () => {
     const header = (
         <View className="gap-4 pb-3">
             <View className="gap-3">
+                <FilterChips options={RANGE_OPTIONS} value={range} onChange={setRange} />
                 <FilterChips options={STATUS_OPTIONS} value={status} onChange={setStatus} />
                 <SearchField
                     value={search}

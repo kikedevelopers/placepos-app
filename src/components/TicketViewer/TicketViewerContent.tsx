@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import { useColorScheme, View } from 'react-native'
+import { Pressable, Text, useColorScheme, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { GlassView } from 'expo-glass-effect'
 import Animated, {
     Extrapolation,
     interpolate,
@@ -16,6 +17,7 @@ import { PrimaryButton } from '@/components/PrimaryButton'
 import { ScreenState } from '@/components/ScreenState'
 import { useProfile } from '@/hooks/useProfile'
 import { useUserRole } from '@/hooks/useUserRole'
+import { SUPPORTS_LIQUID_GLASS } from '@/hooks/useLiquidGlass'
 import { getErrorMessage } from '@/utils/errors'
 import { useSaleDetail } from './useSaleDetail'
 import { TicketHero } from './components/TicketHero'
@@ -151,7 +153,9 @@ export const TicketViewerContent = ({
                 contentContainerStyle={{
                     paddingTop: heroHeight + 14,
                     paddingHorizontal: 16,
-                    paddingBottom: 16,
+                    // Con la pastilla flotante (liquid glass) el contenido reserva
+                    // espacio abajo para no quedar tapado; con el footer clásico no.
+                    paddingBottom: SUPPORTS_LIQUID_GLASS ? insets.bottom + 84 : 16,
                     gap: 14
                 }}
             >
@@ -192,16 +196,49 @@ export const TicketViewerContent = ({
                 ) : null}
             </Animated.ScrollView>
 
-            <View
-                className="border-t border-border/70 px-5 pt-3 bg-card"
-                style={{ paddingBottom: Math.max(insets.bottom, 12) }}
-            >
-                <PrimaryButton
-                    label="Compartir recibo"
-                    onPress={() => setShareOpen(true)}
-                    icon={Share2}
-                />
-            </View>
+            {SUPPORTS_LIQUID_GLASS ? (
+                // iOS con Liquid Glass: pastilla flotante nativa.
+                <View
+                    pointerEvents="box-none"
+                    style={{
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        alignItems: 'center',
+                        paddingBottom: insets.bottom + 10
+                    }}
+                >
+                    <GlassView
+                        glassEffectStyle="regular"
+                        isInteractive
+                        style={{ borderRadius: 30, overflow: 'hidden' }}
+                    >
+                        <Pressable
+                            onPress={() => setShareOpen(true)}
+                            accessibilityRole="button"
+                            className="flex-row items-center gap-2 px-7 py-3.5 active:opacity-80"
+                        >
+                            <Share2 size={18} color="hsl(217, 91%, 50%)" strokeWidth={2.4} />
+                            <Text className="text-primary text-base font-semibold">
+                                Compartir recibo
+                            </Text>
+                        </Pressable>
+                    </GlassView>
+                </View>
+            ) : (
+                // Android / iOS sin Liquid Glass: footer clásico.
+                <View
+                    className="border-t border-border/70 px-5 pt-3 bg-card"
+                    style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+                >
+                    <PrimaryButton
+                        label="Compartir recibo"
+                        onPress={() => setShareOpen(true)}
+                        icon={Share2}
+                    />
+                </View>
+            )}
 
             {/* Recibo fuera de pantalla para capturar como imagen (fondo blanco,
                 ancho fijo). collapsable={false} para que sea capturable en Android. */}

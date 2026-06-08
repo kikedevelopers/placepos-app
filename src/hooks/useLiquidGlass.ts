@@ -2,15 +2,30 @@ import { Platform } from 'react-native'
 import { isLiquidGlassAvailable } from 'expo-glass-effect'
 
 /**
- * Indica si el equipo soporta la barra de navegación Liquid Glass nativa.
+ * Indica si el equipo soporta la barra/elementos Liquid Glass nativos.
  *
- * `isLiquidGlassAvailable()` solo devuelve `true` en dispositivos Apple con
- * iOS 26+ (donde existe la API de UIGlassEffect). En Android y en versiones
- * de iOS anteriores devuelve `false`, por lo que esos equipos siguen usando
- * la barra clásica actual. El guard de `Platform.OS` evita invocar el módulo
- * nativo fuera de iOS.
+ * `isLiquidGlassAvailable()` solo devuelve `true` cuando se cumplen TODAS:
+ *   1. El dispositivo corre iOS 26+.
+ *   2. La app fue compilada con el SDK de iOS 26 (Xcode 26). Un binario
+ *      compilado con un SDK anterior corre en "modo compatibilidad" y reporta
+ *      `false` aunque el iPhone tenga iOS 26.
+ *   3. El módulo nativo `expo-glass-effect` está incluido en el binario (hay
+ *      que recompilar el dev build tras instalarlo; recargar el JS no basta).
  *
- * Es una constante a nivel de módulo porque el soporte no cambia durante la
- * vida de la app: se evalúa una sola vez.
+ * El try/catch evita que un binario sin el módulo nativo tumbe la app.
  */
-export const SUPPORTS_LIQUID_GLASS = Platform.OS === 'ios' && isLiquidGlassAvailable()
+const detect = (): boolean => {
+    if (Platform.OS !== 'ios') return false
+    try {
+        return isLiquidGlassAvailable()
+    } catch {
+        return false
+    }
+}
+
+export const SUPPORTS_LIQUID_GLASS = detect()
+
+// Diagnóstico temporal — revisar en la consola de Metro y luego eliminar.
+console.log(
+    `[liquid-glass] os=${Platform.OS} version=${String(Platform.Version)} supports=${SUPPORTS_LIQUID_GLASS}`
+)

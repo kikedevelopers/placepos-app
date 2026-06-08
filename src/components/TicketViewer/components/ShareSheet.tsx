@@ -58,7 +58,7 @@ export const ShareSheet = ({ visible, exporting, onClose, onImage, onPdf }: Shar
         <Modal
             visible={visible}
             transparent
-            animationType="fade"
+            animationType="slide"
             onRequestClose={() => !busy && onClose()}
         >
             <Pressable
