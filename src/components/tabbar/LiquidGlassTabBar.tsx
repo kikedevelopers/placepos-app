@@ -4,7 +4,8 @@ import { GlassView } from 'expo-glass-effect'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Href, usePathname, useRouter } from 'expo-router'
 import { ShoppingCart } from 'lucide-react-native'
-import { ACTIVE, GLASS_BAR_HEIGHT, INACTIVE, LEFT_TABS, RIGHT_TABS, Tab } from './config'
+import { usePermissions } from '@/hooks/usePermissions'
+import { ACTIVE, buildTabLayout, GLASS_BAR_HEIGHT, INACTIVE, Tab } from './config'
 
 const GlassTabItem = ({
     tab,
@@ -78,6 +79,9 @@ export const LiquidGlassTabBar = () => {
     const pathname = usePathname()
     const router = useRouter()
 
+    const { can } = usePermissions()
+    const { left, right, showPos } = buildTabLayout(can)
+
     const go = (route: Href) => router.replace(route)
     const posActive = pathname === '/pos'
 
@@ -94,7 +98,7 @@ export const LiquidGlassTabBar = () => {
             }}
         >
             <View pointerEvents="box-none" style={{ position: 'relative' }}>
-                <FloatingPosButton active={posActive} onPress={() => go('/pos')} />
+                {showPos && <FloatingPosButton active={posActive} onPress={() => go('/pos')} />}
                 <GlassView
                     glassEffectStyle="regular"
                     isInteractive
@@ -107,7 +111,7 @@ export const LiquidGlassTabBar = () => {
                         overflow: 'hidden'
                     }}
                 >
-                    {LEFT_TABS.map((tab) => (
+                    {left.map((tab) => (
                         <GlassTabItem
                             key={tab.match}
                             tab={tab}
@@ -116,19 +120,21 @@ export const LiquidGlassTabBar = () => {
                         />
                     ))}
                     {/* Hueco central reservado para el botón flotante del POS. */}
-                    <Pressable
-                        onPress={() => go('/pos')}
-                        className="flex-1 items-center justify-end active:opacity-60"
-                        style={{ height: '100%', paddingBottom: 6 }}
-                    >
-                        <Text
-                            className="text-[10px] font-semibold"
-                            style={{ color: posActive ? ACTIVE : INACTIVE }}
+                    {showPos && (
+                        <Pressable
+                            onPress={() => go('/pos')}
+                            className="flex-1 items-center justify-end active:opacity-60"
+                            style={{ height: '100%', paddingBottom: 6 }}
                         >
-                            POS
-                        </Text>
-                    </Pressable>
-                    {RIGHT_TABS.map((tab) => (
+                            <Text
+                                className="text-[10px] font-semibold"
+                                style={{ color: posActive ? ACTIVE : INACTIVE }}
+                            >
+                                POS
+                            </Text>
+                        </Pressable>
+                    )}
+                    {right.map((tab) => (
                         <GlassTabItem
                             key={tab.match}
                             tab={tab}

@@ -7,9 +7,13 @@ import { AppTabBar } from '@/components/AppTabBar'
 import { GLASS_BAR_HEIGHT } from '@/components/tabbar/config'
 import { TicketViewerHost } from '@/components/TicketViewer'
 import { SUPPORTS_LIQUID_GLASS } from '@/hooks/useLiquidGlass'
+import { useRoleLanding } from '@/hooks/useRoleLanding'
 
 export default function AppLayout() {
     const insets = useSafeAreaInsets()
+
+    // Empleado no-owner aterriza directamente en Reportes al entrar (una vez).
+    useRoleLanding()
 
     // La barra clásica ocupa su espacio en el flujo; la Liquid Glass flota
     // sobre el contenido, así que reservamos espacio abajo para que no lo tape.

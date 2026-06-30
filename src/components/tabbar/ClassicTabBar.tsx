@@ -3,7 +3,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Href, usePathname, useRouter } from 'expo-router'
 import { ShoppingCart } from 'lucide-react-native'
-import { ACTIVE, INACTIVE, LEFT_TABS, RIGHT_TABS, Tab } from './config'
+import { usePermissions } from '@/hooks/usePermissions'
+import { ACTIVE, buildTabLayout, INACTIVE, Tab } from './config'
 
 const TabItem = ({ tab, active, onPress }: { tab: Tab; active: boolean; onPress: () => void }) => {
     const Icon = tab.icon
@@ -68,6 +69,8 @@ export const ClassicTabBar = () => {
     const insets = useSafeAreaInsets()
     const pathname = usePathname()
     const router = useRouter()
+    const { can } = usePermissions()
+    const { left, right, showPos } = buildTabLayout(can)
 
     const go = (route: Href) => router.replace(route)
 
@@ -85,7 +88,7 @@ export const ClassicTabBar = () => {
             }}
             className="flex-row items-start bg-card border-t border-border/70"
         >
-            {LEFT_TABS.map((tab) => (
+            {left.map((tab) => (
                 <TabItem
                     key={tab.match}
                     tab={tab}
@@ -93,8 +96,8 @@ export const ClassicTabBar = () => {
                     onPress={() => go(tab.route)}
                 />
             ))}
-            <PosButton active={pathname === '/pos'} onPress={() => go('/pos')} />
-            {RIGHT_TABS.map((tab) => (
+            {showPos && <PosButton active={pathname === '/pos'} onPress={() => go('/pos')} />}
+            {right.map((tab) => (
                 <TabItem
                     key={tab.match}
                     tab={tab}

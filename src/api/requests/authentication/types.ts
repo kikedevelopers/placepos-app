@@ -41,6 +41,9 @@ export type UserProfile = {
     email: string
     type: string
     created_at: string
+    // Keys de permiso efectivas que entrega el backend para los empleados.
+    // owner/superadmin reciben todas, pero su acceso no depende de este array.
+    permissions?: string[]
 }
 
 export type ProfileResponse = {
